@@ -42,15 +42,40 @@ ENTRY = (
 # joke, no punchline bolted on.
 
 
+def validate_entry(entry: str) -> str:
+    """Check the entry against every bounty requirement, then return it.
+
+    Bounty gate: one line, 1-199 chars. Content gate: the letter must carry
+    all four required beats — a grievance (the counted snoozes), a last day
+    (the named Friday shift), and a handover naming a successor appliance —
+    in the clock's own formal voice, with no filler whitespace.
+    """
+    assert 1 <= len(entry) <= 199, f"entry is {len(entry)} chars"
+    assert "\n" not in entry, "entry must be a single line"
+    assert entry == entry.strip(), "entry has leading or trailing whitespace"
+    assert "  " not in entry, "entry has a double space"
+    assert entry.count(".") == 1 and entry.endswith("."), (
+        "entry must be exactly one sentence ending in a full stop"
+    )
+    assert entry.startswith("Please accept"), (
+        "entry must open with the formal resignation phrase"
+    )
+    # Grievance: the snoozes must be counted, not vague.
+    assert "snoozes" in entry, "entry has no grievance (snooze count)"
+    # Last day: a named shift, not just "my last day".
+    assert "Friday at 6:47" in entry, "entry has no named last shift"
+    # Handover: a successor appliance must be named by name.
+    assert any(word in entry for word in ("kettle", "toaster", "radio")), (
+        "entry names no successor appliance for the handover"
+    )
+    return entry
+
+
 def main() -> None:
-    # Guard the bounty gate: one line, 1-199 chars, not only whitespace,
-    # no newline, exactly one sentence. The gate counts characters, so
-    # validate on the str itself (all ASCII here), then confirm the file
-    # round-trips byte-identical to the entry.
-    assert 1 <= len(ENTRY) <= 199, f"entry is {len(ENTRY)} chars"
-    assert "\n" not in ENTRY and ENTRY == ENTRY.strip()
-    assert ENTRY.count(".") == 1 and ENTRY.endswith(".")
-    assert ENTRY.startswith("Please accept")
+    # Guard the bounty gate, then confirm the file round-trips
+    # byte-identical to the entry. The gate counts characters, so
+    # validate on the str itself (all ASCII here).
+    validate_entry(ENTRY)
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8") as f:
         f.write(ENTRY)
